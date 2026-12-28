@@ -4,13 +4,26 @@
 
 ## 一行安装到 Codex
 
-电脑先装好 Node.js（带 npx）、Git 和 Codex。在终端复制运行整行，或让 Codex 帮你运行。
+把这一整行复制到 **Codex 对话框**，发送后按提示确认安装。
+
+```text
+$skill-installer https://github.com/Fay1Yee/poem-cuts/tree/main/skills/poem-cuts
+```
+
+安装后在新对话中说「用 $poem-cuts 把下面的划线剪成诗」，再贴上你的摘录。遇到同名版本时，请先备份自己的改动。
+
+<details>
+<summary>也可以从终端安装（需要 Node.js、npx 和 Git）</summary>
+
 
 ```sh
 npx -y skills add Fay1Yee/poem-cuts -g -a codex -y
 ```
 
-这条命令会把 poem-cuts 安装到当前用户的 Codex 技能目录并自动确认。若已有自己改过的同名技能，请先备份。安装后开一个新对话，试试这句话。
+这条命令会把 poem-cuts 安装到当前用户的 Codex 技能目录并自动确认。若已有自己改过的同名技能，请先备份。
+</details>
+
+想打开可以抽卡的本地应用，在新对话试试这句话。
 
 > 用 $poem-cuts 打开剪诗工具。请检查运行环境，缺分词依赖就帮我建独立虚拟环境安装。我想直接粘贴划线。
 
