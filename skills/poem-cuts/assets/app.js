@@ -59,7 +59,7 @@ function paste(value=''){
    }
    inside.append(list)
    if(text.split(/\r?\n/).some(x=>x.trim().startsWith('◆')))inside.append(el('small','检测到 ◆，仅采用带 ◆ 的摘录。请检查有无遗漏。'))
-   inside.append(el('p','生成会将词表及选中的片段交给 Codex，消耗个人 AI 额度。原文保存在本机。新划线会替换上次手贴的词库和未完成的草稿，已完成的卡片和年度诗集会保留。'))
+   inside.append(el('p','生成会将候选短句和近期诗题交给 Codex，消耗个人 AI 额度。原文保存在本机。新划线会替换上次手贴的划线和未完成的草稿，已完成的卡片和年度诗集会保留。'))
    button('剪一首诗',()=>{year='paste';seen=[];run('paste','',undefined,text)}).className='dark'
    button('返回修改',()=>paste(text)).className='alternate'
   }catch(e){msg.textContent=e.message;msg.className='warning'}
@@ -81,7 +81,7 @@ function wechat(){
  for(let i=maxYear;i>=2010;i--)s.add(new Option(i+' 年',i,false,i===(year==='paste'?maxYear:year)))
  inside.append(s)
  button('打开这一年的诗集',()=>openBook(+s.value))
- inside.append(el('p','同步将通过微信读书 Skill 读取所选年份的划线。划线保存在本机，词库和入选片段交给 Codex，绘图只使用提炼的意象。'))
+ inside.append(el('p','同步将通过微信读书 Skill 读取所选年份的划线。划线保存在本机，候选短句和近期诗题交给 Codex，绘图只使用提炼的意象。'))
  const a=el('a','获取微信读书授权 ↗');a.href='https://weread.qq.com/r/weread-skills';a.target='_blank';a.rel='noreferrer';inside.append(a)
  const key=el('input','');key.type='password';key.autocomplete='off';key.placeholder='个人授权密钥（已配置可留空）';inside.append(key)
  button('同步并开始',()=>{year=+s.value;seen=[];let k=key.value;key.value='';run('sync',k)}).className='dark'
@@ -186,7 +186,7 @@ function render(){
 function info(i=-1){
  selected=i;render()
  let s=$('source');s.replaceChildren()
- if(i<0){s.textContent='点词看出处，拖动整行';return}
+ if(i<0){s.textContent='点短句看出处，拖动整行';return}
  let [word,book,date,text]=boxes[i].w,index=card.ids.findIndex(k=>boxes[k].w[0]===word)
  let b=el('b','「'+word+'」  '+(index<0?'':'  '+card.scenes[index]))
  const source=book?'《'+book+'》':'未标书名'
@@ -308,7 +308,7 @@ $('options').onclick=()=>{
  modal('编辑与创作')
  const option=(label,fn)=>button(label,()=>{box.close();fn()}).className='entry'
  if(card.arts.length>1)option('切换拼贴',()=>reveal(card,(variant+1)%card.arts.length))
- option('按词源重新配图',()=>run('paint','',card.id))
+ option('按原句重新配图',()=>run('paint','',card.id))
  option('AI 写一首新诗',()=>run('draw'))
  if(shifts.length)option('还原诗行位置',()=>{shifts=[];info()})
 }
