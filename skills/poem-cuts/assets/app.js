@@ -148,22 +148,45 @@ function render(){
  const k=beats[n]?.[i-1]??(i-1)/Math.max(1,n-1)
  const offsets=[[140,155,566,586,768,879],[760,652,478,272,140,176],[593,604,689,635,648,862],[138,118,205,260,386,436],[142,124,422,552,792,874]][style]
  g.font=(style===4?(i?52:63):(i?60:72))+'px "Songti SC",STSong,serif'
- let widths=row.map(w=>Math.ceil(g.measureText(w[0]).width)+13),sum=widths.reduce((a,b)=>a+b,0),scale=Math.min(1,1220/sum)
+ // Print a whole line on one scrap. Word boundaries are only for source lookup.
+ const text=row.map(w=>w[0]).join('')
+ const natural=g.measureText(text).width||1
+ const pad=17,scale=Math.min(1,1186/natural),width=natural*scale+pad*2
+ const height=style===4?(i?73:95):(i?84:106)
  const start=offsets[Math.round(k*5)]+(i%2?0:34)
- let x=Math.min(1320-sum*scale,i?start:[125,895,612,136,150][style])
  const top=[485,458,405,477,516][style],base=[1595,1420,1570,1520,1440][style]
+ const [left,y]=shifts[i]||[Math.min(1320-width,i?start:[125,895,612,136,150][style]),
+                            i?top+(base-top)*k:[222,183,167,290,247][style]]
+ const line={index:i,left,y,width,height}
+ g.save()
+ g.translate(left,y)
+ g.fillStyle=i?'#fffef8':'#181922'
+ strip(g,width,height,i)
+ g.scale(scale,1)
+ g.translate(pad/scale,0)
+ let prefix='',cursor=0
  row.forEach((w,j)=>{
- let id=boxes.length,W=widths[j]*scale,H=style===4?(i?73:95):(i?84:106)
- let [X,Y]=shifts[id]||[x,i?top+(base-top)*k+(x-500)*.013*Math.sin(i*9):[222,183,167,290,247][style]]
- boxes.push({X,Y,W,H,w})
- g.save();g.translate(X,Y);g.rotate(.013*Math.sin(i*9));g.shadowColor='#0002';g.shadowBlur=2;g.shadowOffsetY=2;g.fillStyle=id===selected?'#ffcf4a':i===0?'#181922':i%2?'#fffef8':'#faf6ed';g.save();g.translate(j===0?-8:-2,0);strip(g,W+(j===0?12:6)+(j===row.length-1?9:0),H,id);g.restore();g.shadowColor='transparent';g.fillStyle=i===0&&id!==selected?'#fff8ea':'#151513';g.textAlign='center';g.textBaseline='middle';g.fillText(w[0],W/2,H/2+3,W-6);g.restore();x+=W
+  prefix+=w[0]
+  const end=j===row.length-1?natural:g.measureText(prefix).width
+  const x0=j?pad+cursor*scale:0
+  const x1=j===row.length-1?width:pad+end*scale
+  if(boxes.length===selected){
+   g.fillStyle=i?'#ffe5a3':'#685331'
+   g.fillRect(cursor,8,end-cursor,height-16)
+  }
+  boxes.push({X:left+x0,Y:y,W:x1-x0,H:height,w,line})
+  cursor=end
  })
+ g.fillStyle=i?'#151513':'#fff8ea'
+ g.textAlign='left';g.textBaseline='middle'
+ g.fillText(text,0,height/2+3)
+ g.restore()
  })
 }
 function info(i=-1){
  selected=i;render()
  let s=$('source');s.replaceChildren()
- if(i<0){s.textContent='轻点词片，看看它来自哪里';return}
+ if(i<0){s.textContent='点词看出处，拖动整行';return}
  let [word,book,date,text]=boxes[i].w,index=card.ids.findIndex(k=>boxes[k].w[0]===word)
  let b=el('b','「'+word+'」  '+(index<0?'':'  '+card.scenes[index]))
  const source=book?'《'+book+'》':'未标书名'
@@ -287,7 +310,7 @@ $('options').onclick=()=>{
  if(card.arts.length>1)option('切换拼贴',()=>reveal(card,(variant+1)%card.arts.length))
  option('按词源重新配图',()=>run('paint','',card.id))
  option('AI 写一首新诗',()=>run('draw'))
- if(shifts.length)option('还原词片位置',()=>{shifts=[];info()})
+ if(shifts.length)option('还原诗行位置',()=>{shifts=[];info()})
 }
 $('shelf').onclick=()=>{
  modal(label()+' · 我的诗集')
@@ -298,9 +321,35 @@ $('shelf').onclick=()=>{
  button(year==='paste'?'打开年度诗集':'打开手贴诗集',year==='paste'?wechat:()=>openBook('paste')).className='entry'
 }
 const pos=e=>{let r=c.getBoundingClientRect();return [(e.clientX-r.left)*1440/r.width,(e.clientY-r.top)*1920/r.height]}
-c.onpointerdown=e=>{let [x,y]=pos(e);for(let i=boxes.length-1;i>=0;i--){let {X,Y,W,H}=boxes[i];if(x>=X-6&&x<X+W+6&&y>=Y-12&&y<Y+H+12){held={i,dx:x-X,dy:y-Y,W,H,x,y};c.setPointerCapture(e.pointerId);info(selected===i?-1:i);return}}info()}
-c.onpointermove=e=>{if(!held)return;let [x,y]=pos(e),{i,dx,dy,W,H}=held;if(Math.hypot(x-held.x,y-held.y)<13&&!held.drag)return;held.drag=true;shifts[i]=[Math.max(20,Math.min(1420-W,x-dx)),Math.max(20,Math.min(1900-H,y-dy))];if(selected!==-1)info();else render()}
-c.onpointerup=c.onpointercancel=()=>held=null
+c.onpointerdown=e=>{
+ if(held)return
+ const [x,y]=pos(e)
+ for(let i=boxes.length-1;i>=0;i--){
+  const {X,Y,W,H,line}=boxes[i]
+  if(x<X||x>=X+W||y<Y-10||y>=Y+H+10)continue
+  held={line,x,y,i,pointer:e.pointerId}
+  c.setPointerCapture(e.pointerId)
+  return
+ }
+ info()
+}
+c.onpointermove=e=>{
+ if(!held||held.pointer!==e.pointerId)return
+ const [x,y]=pos(e),{line}=held
+ const dx=x-held.x,dy=y-held.y
+ if(!held.drag&&Math.hypot(dx,dy)<13)return
+ held.drag=true
+ shifts[line.index]=[Math.max(20,Math.min(1420-line.width,line.left+dx)),
+                     Math.max(20,Math.min(1900-line.height,line.y+dy))]
+ if(selected!==-1)info();else render()
+}
+c.onpointerup=e=>{
+ if(held?.pointer!==e.pointerId)return
+ const {i,drag}=held
+ held=null
+ if(!drag)info(selected===i?-1:i)
+}
+c.onpointercancel=c.onlostpointercapture=e=>{if(held?.pointer===e.pointerId)held=null}
 
 $('save').onclick=()=>{
  info();let a=el('a','下载 PNG　↓');a.download=title(card)+'.png';a.href=c.toDataURL()
