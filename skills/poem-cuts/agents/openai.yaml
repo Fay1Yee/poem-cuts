@@ -1,0 +1,4 @@
+interface:
+  display_name: "把这一年剪成诗"
+  short_description: "粘贴划线或同步微信读书，剪成可以翻看出处、拖动和保存的拼贴诗卡"
+  default_prompt: "用 $poem-cuts 打开剪诗工具，我想直接粘贴划线做一张拼贴诗卡。"
